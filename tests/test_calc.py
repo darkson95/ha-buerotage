@@ -65,6 +65,24 @@ class TestCalc(unittest.TestCase):
         self.assertEqual(m["mindest_buerotage"], 7.0)
         self.assertEqual(m["quote_ist"], 22.9)
 
+    def test_geleistet_geplant_frei(self):
+        arbeit = [
+            t("2027-03-01", "2027-03-02", "Büro"),
+            t("2027-03-03", "2027-03-04", "Büro"),               # heute: zählt als geleistet
+            t("2027-03-04", "2027-03-05", "Dienstreise"),
+            t("2027-03-05", "2027-03-06", "Urlaub"),             # ganz abwesend: nicht frei
+            t("2027-03-08", "2027-03-09", "Urlaub Vormittag"),   # halb abwesend: bleibt frei
+        ]
+        ms = jahr(2027, arbeit, FEIERTAGE, *REGELN, [], 60, 0.5, date(2027, 3, 3))
+        m = ms[2]
+        self.assertEqual((m["geleistet"], m["geplant"], m["buerotage"]), (2, 1, 3))
+        # Werktage ab 04.03.: 22 − 3 (01.–03.) = 19, − Dienstreise 04. − Urlaub 05. = 17
+        self.assertEqual(m["frei"], 17)
+        # 22 − 1,5 = 20,5 Arbeitstage × 60 % = 12,3 → 12,3 − 3 = 9,3 → 10
+        self.assertEqual((m["mindest_buerotage"], m["fehlend"]), (12.3, 10))
+        self.assertEqual((ms[1]["frei"], ms[3]["geleistet"]), (0, 0))   # Februar vorbei, April Zukunft
+        self.assertEqual(jahr(2027, [], FEIERTAGE, *REGELN, [], 0, 0.5, date(2027, 3, 3))[2]["fehlend"], 0)
+
     def test_status(self):
         # Werte aus dem Panel 2026: 14 Arbeitstage, 40 % → Mindest 5,6, toleriert ab 4,2
         self.assertEqual(status(5, 14, 40, 0.5), "toleriert")

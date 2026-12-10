@@ -251,9 +251,20 @@ class BuerotagePanel extends HTMLElement {
       </div>`).join("")}</div>`;
   }
 
+  // Planungshilfe nur für den laufenden Monat: vergangene sind ganz geleistet, künftige ganz geplant
+  _planung() {
+    const jetzt = new Date();
+    const m = this._daten.jahr === jetzt.getFullYear() && this._daten.monate[jetzt.getMonth()];
+    if (!m) return "";
+    const rest = m.fehlend > 0
+      ? `Noch <b>${m.fehlend}</b> Bürotage nötig, ${m.frei} freie Werktage übrig${m.fehlend > m.frei ? " – nicht mehr erreichbar" : ""}.`
+      : "Mindest-Bürotage erreicht.";
+    return `<p class="hinweis planung">${MONATE[jetzt.getMonth()]}: ${m.geleistet} Bürotage geleistet, ${m.geplant} geplant. ${rest}</p>`;
+  }
+
   _inhalt() {
     const zeilen = this._zeilen();
-    return this._tabelle(zeilen) + (this._details ? this._karten(zeilen) : "");
+    return this._planung() + this._tabelle(zeilen) + (this._details ? this._karten(zeilen) : "");
   }
 
   _ausnahmenEditor() {

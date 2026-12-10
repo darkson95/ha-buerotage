@@ -139,6 +139,7 @@ async def _jahr_berechnen(hass: HomeAssistant, entry: ConfigEntry, jahr: int) ->
         entry.runtime_data.ausnahmen,
         o[CONF_QUOTE],
         o[CONF_TOLERANZ],
+        dt_util.now().date(),
     )
     return {
         "jahr": jahr,

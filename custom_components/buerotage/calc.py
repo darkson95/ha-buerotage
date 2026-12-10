@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+from math import ceil
 from typing import Any
 
 
@@ -65,8 +66,13 @@ def jahr(
     ausnahmen: list[dict],
     standard: float,
     toleranz_tage: float,
+    heute: date | None = None,
 ) -> list[dict]:
-    """Zwölf Monatswerte für ein Kalenderjahr. Werktage: Mo–Fr ohne Feiertage."""
+    """Zwölf Monatswerte für ein Kalenderjahr. Werktage: Mo–Fr ohne Feiertage.
+
+    heute: Stichtag für geleistet (bis einschließlich heute) und geplant/frei (ab morgen).
+    """
+    heute = heute or date.today()
 
     def praefixe(liste: list[str]) -> tuple[str, ...]:
         return tuple(p.strip().lower() for p in liste if p.strip())
@@ -111,8 +117,12 @@ def jahr(
         dienst = k["dienst"] - ganz
         buero = k["buero"] - ganz - dienst
         buerotage = len(buero) + len(dienst)
+        geleistet = sum(1 for d in buero | dienst if d <= heute)
+        # Frei: Werktage ab morgen ohne ganze Abwesenheit und ohne Büro-/Dienstreisetermin (halbe Abwesenheit bleibt frei)
+        frei = sum(1 for d in w - ganz - buero - dienst if d > heute)
         monat = f"{jahr_}-{m:02d}"
         quote = quote_fuer(monat, ausnahmen, standard)
+        mindest = round(arbeitstage * quote / 100, 1)
         ergebnis.append(
             {
                 "monat": monat,
@@ -125,7 +135,12 @@ def jahr(
                 "dienstreise": len(dienst),
                 "buerotage": buerotage,
                 "quote_soll": quote,
-                "mindest_buerotage": round(arbeitstage * quote / 100, 1),
+                "mindest_buerotage": mindest,
+                "geleistet": geleistet,
+                "geplant": buerotage - geleistet,
+                # Nur ganze Bürotage möglich: 8,4 − 6 → 3
+                "fehlend": max(ceil(round(mindest - buerotage, 1)), 0),
+                "frei": frei,
                 "quote_ist": round(buerotage / arbeitstage * 100, 1) if arbeitstage > 0 else 0.0,
                 "status": status(buerotage, arbeitstage, quote, toleranz_tage),
             }

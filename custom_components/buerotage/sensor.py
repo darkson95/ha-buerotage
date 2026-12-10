@@ -23,6 +23,10 @@ BESCHREIBUNGEN = [
         key="quote_ist", name="Büro-Quote Ist", native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT, icon="mdi:percent",
     ),
+    SensorEntityDescription(key="geleistet", name="Bürotage geleistet", icon="mdi:office-building-outline"),
+    SensorEntityDescription(key="geplant", name="Bürotage geplant", icon="mdi:calendar-clock"),
+    SensorEntityDescription(key="fehlend", name="Fehlende Bürotage", icon="mdi:calendar-alert"),
+    SensorEntityDescription(key="frei", name="Freie Werktage", icon="mdi:calendar-blank"),
     SensorEntityDescription(
         key="status", translation_key="status", device_class=SensorDeviceClass.ENUM,
         options=["erfuellt", "toleriert", "unterschritten"], icon="mdi:traffic-light",
