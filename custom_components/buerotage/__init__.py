@@ -29,6 +29,8 @@ from .const import (
     CONF_ARBEIT,
     CONF_BUNDESLAND,
     CONF_DIENST,
+    CONF_FREI_GANZ,
+    CONF_FREI_HALB,
     CONF_KRANK_GANZ,
     CONF_KRANK_HALB,
     CONF_LAND,
@@ -37,6 +39,7 @@ from .const import (
     CONF_TOLERANZ,
     CONF_URLAUB_GANZ,
     CONF_URLAUB_HALB,
+    CONF_WOCHENTAGE,
     DEFAULTS,
     DOMAIN,
 )
@@ -140,12 +143,16 @@ async def _jahr_berechnen(hass: HomeAssistant, entry: ConfigEntry, jahr: int) ->
         o[CONF_QUOTE],
         o[CONF_TOLERANZ],
         dt_util.now().date(),
+        o[CONF_WOCHENTAGE],
+        o[CONF_FREI_GANZ],
+        o[CONF_FREI_HALB],
     )
     return {
         "jahr": jahr,
         "monate": monate,
         "standard": o[CONF_QUOTE],
         "toleranz": o[CONF_TOLERANZ],
+        "wochentage": len(o[CONF_WOCHENTAGE]),
         "berechnet": dt_util.now().isoformat(),
     }
 

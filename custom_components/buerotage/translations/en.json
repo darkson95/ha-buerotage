@@ -15,12 +15,19 @@
           "urlaub_ganz": "Titles of full vacation days",
           "urlaub_halb": "Titles of half vacation days",
           "krank_ganz": "Titles of full sick days",
-          "krank_halb": "Titles of half sick days"
+          "krank_halb": "Titles of half sick days",
+          "wochentage": "Working weekdays",
+          "frei_ganz": "Company days off (MM-DD every year or YYYY-MM-DD)",
+          "frei_halb": "Company half days off (MM-DD or YYYY-MM-DD)"
         }
       }
     },
     "abort": {
       "single_instance_allowed": "Office days is already set up."
+    },
+    "error": {
+      "keine_wochentage": "Select at least one working weekday.",
+      "datum_ungueltig": "Invalid date: use MM-DD or YYYY-MM-DD, e.g. 12-24 or 2027-05-07."
     }
   },
   "options": {
@@ -39,9 +46,16 @@
           "urlaub_ganz": "Titles of full vacation days",
           "urlaub_halb": "Titles of half vacation days",
           "krank_ganz": "Titles of full sick days",
-          "krank_halb": "Titles of half sick days"
+          "krank_halb": "Titles of half sick days",
+          "wochentage": "Working weekdays",
+          "frei_ganz": "Company days off (MM-DD every year or YYYY-MM-DD)",
+          "frei_halb": "Company half days off (MM-DD or YYYY-MM-DD)"
         }
       }
+    },
+    "error": {
+      "keine_wochentage": "Select at least one working weekday.",
+      "datum_ungueltig": "Invalid date: use MM-DD or YYYY-MM-DD, e.g. 12-24 or 2027-05-07."
     }
   },
   "entity": {
@@ -53,6 +67,19 @@
           "toleriert": "tolerated",
           "unterschritten": "below target"
         }
+      }
+    }
+  },
+  "selector": {
+    "wochentage": {
+      "options": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
       }
     }
   }

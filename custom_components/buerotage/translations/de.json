@@ -15,12 +15,19 @@
           "urlaub_ganz": "Titel ganzer Urlaubstage",
           "urlaub_halb": "Titel halber Urlaubstage",
           "krank_ganz": "Titel ganzer Krankheitstage",
-          "krank_halb": "Titel halber Krankheitstage"
+          "krank_halb": "Titel halber Krankheitstage",
+          "wochentage": "Arbeitswochentage",
+          "frei_ganz": "Freie Tage der Firma (MM-TT jedes Jahr oder JJJJ-MM-TT)",
+          "frei_halb": "Halb freie Tage (MM-TT oder JJJJ-MM-TT)"
         }
       }
     },
     "abort": {
       "single_instance_allowed": "Bürotage ist bereits eingerichtet."
+    },
+    "error": {
+      "keine_wochentage": "Mindestens einen Arbeitswochentag wählen.",
+      "datum_ungueltig": "Ungültiges Datum: MM-TT oder JJJJ-MM-TT, z. B. 12-24 oder 2027-05-07."
     }
   },
   "options": {
@@ -39,9 +46,16 @@
           "urlaub_ganz": "Titel ganzer Urlaubstage",
           "urlaub_halb": "Titel halber Urlaubstage",
           "krank_ganz": "Titel ganzer Krankheitstage",
-          "krank_halb": "Titel halber Krankheitstage"
+          "krank_halb": "Titel halber Krankheitstage",
+          "wochentage": "Arbeitswochentage",
+          "frei_ganz": "Freie Tage der Firma (MM-TT jedes Jahr oder JJJJ-MM-TT)",
+          "frei_halb": "Halb freie Tage (MM-TT oder JJJJ-MM-TT)"
         }
       }
+    },
+    "error": {
+      "keine_wochentage": "Mindestens einen Arbeitswochentag wählen.",
+      "datum_ungueltig": "Ungültiges Datum: MM-TT oder JJJJ-MM-TT, z. B. 12-24 oder 2027-05-07."
     }
   },
   "entity": {
@@ -53,6 +67,19 @@
           "toleriert": "toleriert",
           "unterschritten": "unterschritten"
         }
+      }
+    }
+  },
+  "selector": {
+    "wochentage": {
+      "options": {
+        "mon": "Montag",
+        "tue": "Dienstag",
+        "wed": "Mittwoch",
+        "thu": "Donnerstag",
+        "fri": "Freitag",
+        "sat": "Samstag",
+        "sun": "Sonntag"
       }
     }
   }

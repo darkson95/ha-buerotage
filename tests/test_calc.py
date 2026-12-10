@@ -7,7 +7,7 @@ from pathlib import Path
 
 # calc.py hat keinen HA-Import und lässt sich direkt laden
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "custom_components" / "buerotage"))
-from calc import jahr, quote_fuer, status, tage, ueberschneiden
+from calc import datum_gueltig, freie_tage, jahr, quote_fuer, status, tage, ueberschneiden
 
 # Büro, Dienstreise, Urlaub ganz/halb, Krank ganz/halb
 REGELN = (["Büro"], ["Dienstreise", "Foundation"], ["Urlaub"], ["Urlaub Vormittag", "Urlaub Nachmittag"],
@@ -82,6 +82,46 @@ class TestCalc(unittest.TestCase):
         self.assertEqual((m["mindest_buerotage"], m["fehlend"]), (12.3, 10))
         self.assertEqual((ms[1]["frei"], ms[3]["geleistet"]), (0, 0))   # Februar vorbei, April Zukunft
         self.assertEqual(jahr(2027, [], FEIERTAGE, *REGELN, [], 0, 0.5, date(2027, 3, 3))[2]["fehlend"], 0)
+
+    def test_freie_tage(self):
+        self.assertTrue(all(map(datum_gueltig, ["12-24", "02-29", "2027-05-07"])))
+        self.assertFalse(any(map(datum_gueltig, ["12-32", "2027-02-29", "24.12.", "1224", ""])))
+        self.assertEqual(freie_tage(["02-29", "12-24", "2028-01-03"], 2027), {date(2027, 12, 24)})
+        self.assertEqual(freie_tage(["02-29"], 2028), {date(2028, 2, 29)})
+
+    def test_halb_frei_dezember(self):
+        # Dezember 2026 wie im Arbeitskalender: Urlaub ganz auch am 24. und 31., Büro an 6 Tagen
+        buero = ["01", "03", "08", "09", "15", "22"]
+        arbeit = [t(f"2026-12-{d}", f"2026-12-{int(d) + 1:02d}", "Büro") for d in buero] + [
+            t("2026-12-11", "2026-12-12", "Urlaub"), t("2026-12-17", "2026-12-19", "Urlaub"),
+            t("2026-12-24", "2026-12-25", "Urlaub"), t("2026-12-28", "2027-01-01", "Urlaub"),
+        ]
+        ft = {date(2026, 12, 25), date(2026, 12, 26)}
+        ohne = jahr(2026, arbeit, ft, *REGELN, [], 60, 0.5, date(2026, 12, 10))[11]
+        mit = jahr(2026, arbeit, ft, *REGELN, [], 60, 0.5, date(2026, 12, 10), frei_halb=["12-24", "12-31"])[11]
+        self.assertEqual((ohne["werktage"], ohne["urlaub"], ohne["arbeitstage"]), (22, 8, 14))
+        # Urlaub am halb freien Tag zählt nur 0,5: Arbeitstage und Mindest bleiben gleich
+        self.assertEqual((mit["werktage"], mit["urlaub"], mit["arbeitstage"], mit["mindest_buerotage"]), (21, 7, 14, 8.4))
+        ganz = jahr(2026, arbeit, ft, *REGELN, [], 60, 0.5, date(2026, 12, 10), frei_ganz=["12-24", "12-31"])[11]
+        self.assertEqual((ganz["werktage"], ganz["urlaub"], ganz["arbeitstage"]), (20, 6, 14))
+
+    def test_halb_frei_buero_und_haelften(self):
+        arbeit = [
+            t("2027-12-24", "2027-12-25", "Büro"),               # Fr, halb frei: ganzer Bürotag
+            t("2027-12-31", "2028-01-01", "Krank Vormittag"),    # Fr, halb frei: beide Hälften zusammen 0,5
+            t("2027-12-31", "2028-01-01", "Urlaub Nachmittag"),
+        ]
+        m = jahr(2027, arbeit, set(), *REGELN, [], 60, 0.5, date(2027, 1, 1), frei_halb=["12-24", "12-31"])[11]
+        self.assertEqual((m["werktage"], m["buerotage"], m["krank"], m["urlaub"]), (22, 1, 0.5, 0))
+
+    def test_teilzeit(self):
+        # März 2027 Mo–Do: 19 Tage (5+5+5+4), Feiertag Mo 15.03. abgezogen → 18; Büro am Freitag zählt nicht
+        arbeit = [t("2027-03-01", "2027-03-02", "Büro"), t("2027-03-05", "2027-03-06", "Büro")]
+        m = jahr(2027, arbeit, FEIERTAGE, *REGELN, [], 40, 0.5, date(2027, 1, 1), ["mon", "tue", "wed", "thu"])[2]
+        self.assertEqual((m["werktage"], m["buerotage"]), (18, 1))
+        # 4-Tage-Woche: Toleranz 0,5 Tage = 12,5 pp; 20 Arbeitstage, 40 % → Mindest 8, toleriert ab 5,5
+        self.assertEqual(status(6, 20, 40, 0.5, 4), "toleriert")
+        self.assertEqual(status(5, 20, 40, 0.5, 4), "unterschritten")
 
     def test_status(self):
         # Werte aus dem Panel 2026: 14 Arbeitstage, 40 % → Mindest 5,6, toleriert ab 4,2

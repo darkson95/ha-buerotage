@@ -19,11 +19,11 @@ const SPALTEN = [
   { k: "differenz", text: "Differenz", kurz: "Diff.", kern: true },
   { k: "soll", text: "Soll" },
   { k: "ist", text: "Ist", kern: true },
-  { k: "woche", text: "Ø Tage/Woche", kurz: "Ø/Wo", titel: "Bürotage pro 5-Tage-Woche im Schnitt des Monats" },
+  { k: "woche", text: "Ø Tage/Woche", kurz: "Ø/Wo", titel: "Bürotage pro Arbeitswoche im Schnitt des Monats" },
 ];
 const zahl = (v, st = 1) => (v === null || v === undefined ? "–" : Number(v).toLocaleString("de-DE", { maximumFractionDigits: st }));
-// Bürotage pro 5-Tage-Woche im Schnitt: Quote × 5
-const proWoche = (buero, arbeit) => (arbeit > 0 ? zahl((buero / arbeit) * 5) : "–");
+// Bürotage pro Arbeitswoche im Schnitt: Quote × Arbeitstage pro Woche
+const proWoche = (buero, arbeit, woche) => (arbeit > 0 ? zahl((buero / arbeit) * woche) : "–");
 const vz = (v) => (v > 0 ? "+" : "") + zahl(v);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 // Auf 0,1 runden, damit 8,4 − 8,4 nicht an Gleitkomma-Resten scheitert.
@@ -195,8 +195,9 @@ class BuerotagePanel extends HTMLElement {
   _zeilen() {
     const d = this._daten;
     const jetzt = new Date();
-    // Toleranz in Tagen pro 5-Tage-Woche als Prozentpunkte: 0,5 Tage = 10 pp (60 % → 50 %)
-    const tolPP = d.toleranz * 20;
+    // Toleranz in Tagen pro Arbeitswoche als Prozentpunkte: bei 5 Tagen 0,5 Tage = 10 pp (60 % → 50 %)
+    const woche = d.wochentage || 5;
+    const tolPP = (d.toleranz * 100) / woche;
     const summe = { werktage: 0, urlaub: 0, krank: 0, arbeitstage: 0, buero: 0, dienstreise: 0, buerotage: 0, mindest: 0, toleriert: 0, mindestOk: true };
     const chip = (diff, st) => (diff === null ? "–" : `<span class="chip ${st.klasse}">${vz(diff)}</span>`);
     const zeilen = d.monate.map((m, i) => {
@@ -215,7 +216,7 @@ class BuerotagePanel extends HTMLElement {
           werktage: zahl(m.werktage), urlaub: zahl(m.urlaub), krank: zahl(m.krank), arbeitstage: zahl(m.arbeitstage),
           buero: zahl(m.buero), dienstreise: zahl(m.dienstreise), buerotage: zahl(m.buerotage), mindest: zahl(m.mindest_buerotage),
           differenz: chip(diff, st), soll: m.quote_soll === null ? "–" : zahl(m.quote_soll) + " %", ist: `${zahl(m.quote_ist)} %`,
-          woche: proWoche(m.buerotage, m.arbeitstage),
+          woche: proWoche(m.buerotage, m.arbeitstage, woche),
         },
       };
     });
@@ -227,7 +228,7 @@ class BuerotagePanel extends HTMLElement {
         werktage: zahl(summe.werktage), urlaub: zahl(summe.urlaub), krank: zahl(summe.krank), arbeitstage: zahl(summe.arbeitstage),
         buero: zahl(summe.buero), dienstreise: zahl(summe.dienstreise), buerotage: zahl(summe.buerotage),
         mindest: summe.mindestOk ? zahl(summe.mindest) : "–", differenz: chip(summe.mindestOk ? summe.buerotage - summe.mindest : null, stJahr),
-        soll: "", ist: `${zahl(quoteJahr)} %`, woche: proWoche(summe.buerotage, summe.arbeitstage),
+        soll: "", ist: `${zahl(quoteJahr)} %`, woche: proWoche(summe.buerotage, summe.arbeitstage, woche),
       },
     });
     return zeilen;
