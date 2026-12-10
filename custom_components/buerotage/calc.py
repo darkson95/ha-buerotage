@@ -1,0 +1,133 @@
+"""Rechenlogik der Bürotage, ohne Home-Assistant-Import (getestet in tests/test_calc.py).
+
+- Bürotag nur, wenn der Titel mit einem Präfix beginnt.
+- Soll-Quote je Monat: Standard-Quote, außer ein Ausnahme-Zeitraum (von–bis) deckt den Monat ab.
+- Werktage aus Mo–Fr und Feiertagen statt aus dem workday-Kalender (der liefert nur das laufende und das nächste Jahr).
+"""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+from typing import Any
+
+
+def _tag(wert: Any) -> date:
+    """Start/Ende eines Termins als Datum: 'YYYY-MM-DD', ISO-Zeitpunkt oder {'date'|'dateTime': …}."""
+    if isinstance(wert, dict):
+        wert = wert.get("date") or wert.get("dateTime")
+    return date.fromisoformat(str(wert)[:10])
+
+
+def tage(termin: dict) -> list[date]:
+    """Alle Kalendertage eines Termins. Ende ist exklusiv, ein Termin ohne Dauer zählt einen Tag."""
+    d0, d1 = _tag(termin["start"]), _tag(termin["end"])
+    return [d0 + timedelta(days=i) for i in range(max((d1 - d0).days, 1))]
+
+
+def _titel(termin: dict) -> str:
+    return str(termin.get("summary") or "").strip().lower()
+
+
+def quote_fuer(monat: str, ausnahmen: list[dict], standard: float) -> float:
+    """Soll-Quote für 'YYYY-MM': die Ausnahme mit von ≤ Monat ≤ bis, sonst der Standard."""
+    return next((a["quote"] for a in ausnahmen if a["von"] <= monat <= a["bis"]), standard)
+
+
+def ueberschneiden(ausnahmen: list[dict]) -> bool:
+    """True, wenn zwei Zeiträume sich überlappen (dann wäre die Quote eines Monats mehrdeutig)."""
+    s = sorted(ausnahmen, key=lambda a: a["von"])
+    return any(b["von"] <= a["bis"] for a, b in zip(s, s[1:]))
+
+
+def status(buerotage: float, arbeitstage: float, quote: float, toleranz_tage: float) -> str:
+    """erfuellt / toleriert / unterschritten.
+
+    Toleriert: bis toleranz_tage Bürotage pro 5-Tage-Woche unter Soll, also toleranz_tage × 20 Prozentpunkte.
+    Auf 0,1 gerundet verglichen, wie die Anzeige (8,4 − 8,4 darf nicht an Gleitkomma-Resten scheitern).
+    """
+    mindest = arbeitstage * quote / 100
+    toleriert = arbeitstage * max(quote - toleranz_tage * 20, 0) / 100
+    if round(buerotage, 1) >= round(mindest, 1):
+        return "erfuellt"
+    return "toleriert" if round(buerotage, 1) >= round(toleriert, 1) else "unterschritten"
+
+
+def jahr(
+    jahr_: int,
+    arbeit: list[dict],
+    feiertage: set[date],
+    buero_praefixe: list[str],
+    dienst_praefixe: list[str],
+    urlaub_ganz: list[str],
+    urlaub_halb: list[str],
+    krank_ganz: list[str],
+    krank_halb: list[str],
+    ausnahmen: list[dict],
+    standard: float,
+    toleranz_tage: float,
+) -> list[dict]:
+    """Zwölf Monatswerte für ein Kalenderjahr. Werktage: Mo–Fr ohne Feiertage."""
+
+    def praefixe(liste: list[str]) -> tuple[str, ...]:
+        return tuple(p.strip().lower() for p in liste if p.strip())
+
+    def titel(liste: list[str]) -> set[str]:
+        return {t.strip().lower() for t in liste if t.strip()}
+
+    # Reihenfolge = Vorrang: exakte Abwesenheitstitel vor Präfixen, Dienstreise vor Büro
+    regeln = [
+        ("krank", titel(krank_ganz).__contains__),
+        ("urlaub", titel(urlaub_ganz).__contains__),
+        ("krank_halb", titel(krank_halb).__contains__),
+        ("urlaub_halb", titel(urlaub_halb).__contains__),
+        ("dienst", lambda t, p=praefixe(dienst_praefixe): bool(p) and t.startswith(p)),
+        ("buero", lambda t, p=praefixe(buero_praefixe): bool(p) and t.startswith(p)),
+    ]
+    tage_je: dict[str, set[date]] = {k: set() for k, _ in regeln}
+    for t in arbeit:
+        tt = _titel(t)
+        art = next((k for k, passt in regeln if passt(tt)), None)
+        if art:
+            tage_je[art].update(tage(t))
+    werk = set()
+    tag = date(jahr_, 1, 1)
+    while tag.year == jahr_:
+        if tag.weekday() < 5 and tag not in feiertage:
+            werk.add(tag)
+        tag += timedelta(days=1)
+
+    ergebnis = []
+    for m in range(1, 13):
+        w = {d for d in werk if d.month == m}
+        k = {art: tage_je[art] & w for art in tage_je}
+        krank_g = k["krank"]
+        urlaub_g = k["urlaub"] - krank_g          # krank im Urlaub zählt als krank
+        ganz = krank_g | urlaub_g
+        krank = len(krank_g) + 0.5 * len(k["krank_halb"] - ganz)
+        urlaub = len(urlaub_g) + 0.5 * len(k["urlaub_halb"] - ganz)
+        abwesend = krank + urlaub
+        arbeitstage = len(w) - abwesend
+        # Büro-Termin plus halbe Abwesenheit zählt als ganzer Bürotag.
+        dienst = k["dienst"] - ganz
+        buero = k["buero"] - ganz - dienst
+        buerotage = len(buero) + len(dienst)
+        monat = f"{jahr_}-{m:02d}"
+        quote = quote_fuer(monat, ausnahmen, standard)
+        ergebnis.append(
+            {
+                "monat": monat,
+                "werktage": len(w),
+                "urlaub": urlaub,
+                "krank": krank,
+                "abwesenheitstage": abwesend,
+                "arbeitstage": arbeitstage,
+                "buero": len(buero),
+                "dienstreise": len(dienst),
+                "buerotage": buerotage,
+                "quote_soll": quote,
+                "mindest_buerotage": round(arbeitstage * quote / 100, 1),
+                "quote_ist": round(buerotage / arbeitstage * 100, 1) if arbeitstage > 0 else 0.0,
+                "status": status(buerotage, arbeitstage, quote, toleranz_tage),
+            }
+        )
+    return ergebnis

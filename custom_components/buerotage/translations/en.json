@@ -1,0 +1,59 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Office days",
+        "description": "Titles are compared case-insensitively. Office day: title starts with one of the prefixes.",
+        "data": {
+          "arbeit_kalender": "Work calendar",
+          "buero_praefixe": "Office day prefixes",
+          "land": "Country (ISO, e.g. DE)",
+          "bundesland": "Subdivision (optional, e.g. HE)",
+          "quote_standard": "Default office quota (%)",
+          "toleranz_tage": "Tolerance (office days per week below target)",
+          "dienstreise_praefixe": "Business trip prefixes (count as office day)",
+          "urlaub_ganz": "Titles of full vacation days",
+          "urlaub_halb": "Titles of half vacation days",
+          "krank_ganz": "Titles of full sick days",
+          "krank_halb": "Titles of half sick days"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Office days is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Office days",
+        "description": "Titles are compared case-insensitively. Office day: title starts with one of the prefixes.",
+        "data": {
+          "arbeit_kalender": "Work calendar",
+          "buero_praefixe": "Office day prefixes",
+          "land": "Country (ISO, e.g. DE)",
+          "bundesland": "Subdivision (optional, e.g. HE)",
+          "quote_standard": "Default office quota (%)",
+          "toleranz_tage": "Tolerance (office days per week below target)",
+          "dienstreise_praefixe": "Business trip prefixes (count as office day)",
+          "urlaub_ganz": "Titles of full vacation days",
+          "urlaub_halb": "Titles of half vacation days",
+          "krank_ganz": "Titles of full sick days",
+          "krank_halb": "Titles of half sick days"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "erfuellt": "met",
+          "toleriert": "tolerated",
+          "unterschritten": "below target"
+        }
+      }
+    }
+  }
+}

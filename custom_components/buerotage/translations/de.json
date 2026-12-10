@@ -1,0 +1,59 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Bürotage",
+        "description": "Titel werden ohne Groß-/Kleinschreibung verglichen. Bürotag: Titel beginnt mit einem der Präfixe.",
+        "data": {
+          "arbeit_kalender": "Arbeitskalender",
+          "buero_praefixe": "Präfixe für Bürotage",
+          "land": "Land (ISO, z. B. DE)",
+          "bundesland": "Bundesland (optional, z. B. HE)",
+          "quote_standard": "Standard-Büro-Quote (%)",
+          "toleranz_tage": "Toleranz (Bürotage pro Woche unter Soll)",
+          "dienstreise_praefixe": "Präfixe für Dienstreisen (zählen als Bürotag)",
+          "urlaub_ganz": "Titel ganzer Urlaubstage",
+          "urlaub_halb": "Titel halber Urlaubstage",
+          "krank_ganz": "Titel ganzer Krankheitstage",
+          "krank_halb": "Titel halber Krankheitstage"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Bürotage ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Bürotage",
+        "description": "Titel werden ohne Groß-/Kleinschreibung verglichen. Bürotag: Titel beginnt mit einem der Präfixe.",
+        "data": {
+          "arbeit_kalender": "Arbeitskalender",
+          "buero_praefixe": "Präfixe für Bürotage",
+          "land": "Land (ISO, z. B. DE)",
+          "bundesland": "Bundesland (optional, z. B. HE)",
+          "quote_standard": "Standard-Büro-Quote (%)",
+          "toleranz_tage": "Toleranz (Bürotage pro Woche unter Soll)",
+          "dienstreise_praefixe": "Präfixe für Dienstreisen (zählen als Bürotag)",
+          "urlaub_ganz": "Titel ganzer Urlaubstage",
+          "urlaub_halb": "Titel halber Urlaubstage",
+          "krank_ganz": "Titel ganzer Krankheitstage",
+          "krank_halb": "Titel halber Krankheitstage"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "erfuellt": "erfüllt",
+          "toleriert": "toleriert",
+          "unterschritten": "unterschritten"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "domain": "buerotage",
+  "name": "Bürotage",
+  "after_dependencies": [
+    "caldav"
+  ],
+  "codeowners": [
+    "@darkson95"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/darkson95/ha-buerotage",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/darkson95/ha-buerotage/issues",
+  "requirements": [
+    "holidays"
+  ],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}
