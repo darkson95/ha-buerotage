@@ -18,6 +18,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
@@ -89,6 +90,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
     entry.runtime_data = Laufzeit(coordinator, store, ausnahmen)
     await coordinator.async_config_entry_first_refresh()
+
+    async def mitternacht(_jetzt) -> None:
+        # Sensoren zeigen den Monat von now(): ohne Neuberechnung bis zu 1 h alter Monat bzw. am 1.1. kein Wert.
+        await coordinator.async_refresh()
+
+    entry.async_on_unload(async_track_time_change(hass, mitternacht, hour=0, minute=0, second=0))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_neu_laden))
     return True
