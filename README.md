@@ -12,7 +12,9 @@ Home Assistant integration that counts office days per month from a work calenda
 
 Requires Home Assistant 2026.3 or newer (2026.11+ for the Marketplace).
 
-1. *Settings → Marketplace →* ⋮ *→ Add from link* and enter `darkson95/ha-buerotage` (custom repositories need a GitHub connection).
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=darkson95&repository=ha-buerotage&category=integration)
+
+1. Click the button above, or go to *Settings → Marketplace →* ⋮ *→ Add from link* and enter `darkson95/ha-buerotage` (custom repositories need a GitHub connection).
 2. Install **Bürotage**, restart Home Assistant.
 3. *Settings → Devices & services → Add integration → Bürotage*.
 

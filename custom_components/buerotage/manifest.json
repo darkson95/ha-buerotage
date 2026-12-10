@@ -4,6 +4,9 @@
   "after_dependencies": [
     "caldav"
   ],
+  "categories": [
+    "productivity_information.calendars_todos"
+  ],
   "codeowners": [
     "@darkson95"
   ],
@@ -22,5 +25,5 @@
     "holidays"
   ],
   "single_config_entry": true,
-  "version": "1.0.0"
+  "version": "1.0.1"
 }

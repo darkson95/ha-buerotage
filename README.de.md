@@ -10,7 +10,9 @@ Home-Assistant-Integration, die aus einem Arbeitskalender die Bürotage je Monat
 
 Voraussetzung: Home Assistant ab 2026.3, für den Marketplace ab 2026.11.
 
-1. *Einstellungen → Marketplace →* ⋮ *→ Add from link*, `darkson95/ha-buerotage` eingeben (eigene Repositories brauchen eine GitHub-Verbindung).
+[![Repository im Marketplace deiner Home-Assistant-Instanz öffnen.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=darkson95&repository=ha-buerotage&category=integration)
+
+1. Über den Knopf oben, oder *Einstellungen → Marketplace →* ⋮ *→ Add from link* und `darkson95/ha-buerotage` eingeben (eigene Repositories brauchen eine GitHub-Verbindung).
 2. **Bürotage** installieren, Home Assistant neu starten.
 3. *Einstellungen → Geräte & Dienste → Integration hinzufügen → Bürotage*.
 
