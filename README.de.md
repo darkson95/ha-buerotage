@@ -1,8 +1,10 @@
-<img src="custom_components/buerotage/brand/logo@2x.png" alt="Bürotage" height="96">
+<img src="https://raw.githubusercontent.com/darkson95/ha-buerotage/main/custom_components/buerotage/brand/logo@2x.png" alt="Bürotage" height="96">
 
 Deutsch · [English](README.md)
 
 Home-Assistant-Integration, die aus einem Arbeitskalender die Bürotage je Monat zählt und gegen eine Soll-Quote (Präsenzpflicht) prüft. Ein Panel in der Seitenleiste zeigt das ganze Jahr, Sensoren liefern den laufenden Monat.
+
+![Panel Bürotage: Jahresübersicht](https://raw.githubusercontent.com/darkson95/ha-buerotage/main/assets/screenshots/panel.png)
 
 ## Installation
 
@@ -71,11 +73,17 @@ Verglichen wird auf eine Nachkommastelle wie in der Anzeige. Die Werktage rechne
 | `button.burotage_neu_berechnen` | sofort neu berechnen |
 | WebSocket | `buerotage/year`, `buerotage/ausnahmen/set`, `buerotage/refresh` (vom Panel genutzt) |
 
+<img src="https://raw.githubusercontent.com/darkson95/ha-buerotage/main/assets/screenshots/entities.png" alt="Geräteseite mit Sensoren und Button" width="360">
+
 Das laufende Jahr wird stündlich berechnet, ein anderes Jahr beim Öffnen im Panel. Kalenderänderungen erscheinen also nach höchstens einer Stunde oder nach „Neu berechnen“.
 
 ## Entwicklung
 
 Aufbau, Tests, Release-Ablauf und Erzeugen der Brand-Bilder: siehe [README (English)](README.md#development).
+
+## Über dieses Projekt
+
+Diese Integration ist vollständig mit [Claude](https://claude.ai) (Anthropic) entstanden, per Vibe Coding: Die KI hat den Code geschrieben, ich habe beschrieben, was ich brauche. Ich nutze sie täglich und habe die Ergebnisse gegen meinen eigenen Kalender geprüft, den Code aber **nicht Zeile für Zeile reviewt**. Nutzung auf eigenes Risiko. Issues und Pull Requests sind willkommen.
 
 ## Lizenz
 

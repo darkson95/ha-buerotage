@@ -1,10 +1,12 @@
-<img src="custom_components/buerotage/brand/logo@2x.png" alt="Bürotage" height="96">
+<img src="https://raw.githubusercontent.com/darkson95/ha-buerotage/main/custom_components/buerotage/brand/logo@2x.png" alt="Bürotage" height="96">
 
 [Deutsch](README.de.md) · English
 
 Home Assistant integration that counts office days per month from a work calendar and checks them against an office-presence quota. A sidebar panel shows the whole year; sensors expose the current month.
 
 > The panel UI is in German. The setup dialog is available in English and German.
+
+![Panel Bürotage: year overview](https://raw.githubusercontent.com/darkson95/ha-buerotage/main/assets/screenshots/panel.png)
 
 ## Installation
 
@@ -73,6 +75,8 @@ Values are compared rounded to one decimal, like the display. Working days are c
 | `button.burotage_neu_berechnen` | recalculate now |
 | WebSocket | `buerotage/year`, `buerotage/ausnahmen/set`, `buerotage/refresh` (used by the panel) |
 
+<img src="https://raw.githubusercontent.com/darkson95/ha-buerotage/main/assets/screenshots/entities.png" alt="Device page with sensors and button" width="360">
+
 The current year is recalculated hourly, other years when opened in the panel. Calendar changes therefore show up within an hour or after *Neu berechnen*.
 
 ## Development
@@ -95,6 +99,10 @@ node --check custom_components/buerotage/www/buerotage-panel.js
 - Release: bump `version` in `manifest.json`, then create a GitHub **release** (not just a tag) `vX.Y.Z`. The Marketplace uses the latest release.
 - CI (`.github/workflows/validate.yml`) runs the HACS action, hassfest and the tests.
 - Brand PNGs from `assets/*.svg`, e.g. with `rsvg-convert` + ImageMagick + Roboto: `icon.png` 256², `icon@2x.png` 512², `logo.png` / `dark_logo.png` 128 px high, `@2x` 256 px; dark logo with white text.
+
+## About this project
+
+This integration was built entirely with [Claude](https://claude.ai) (Anthropic) by vibe coding: the AI wrote the code, I described what I needed. I use it daily and checked the results against my own calendar, but I have **not reviewed the code line by line**. Use it at your own risk. Issues and pull requests are welcome.
 
 ## License
 

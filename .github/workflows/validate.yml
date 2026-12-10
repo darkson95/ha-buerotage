@@ -18,15 +18,31 @@ jobs:
   hassfest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: home-assistant/actions/hassfest@master
 
   tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - run: python -m unittest discover tests
       - run: node --check custom_components/buerotage/www/buerotage-panel.js
+
+  # Release nur für Tags vX.Y.Z, erst wenn alle Prüfungen grün sind; Text = Commit-Nachricht
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [hacs, hassfest, tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag passt zur Version im Manifest
+        run: test "v$(jq -r .version custom_components/buerotage/manifest.json)" = "$GITHUB_REF_NAME"
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "$(git log -1 --format=%B | grep -v '^Co-Authored-By')"
