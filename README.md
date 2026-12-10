@@ -4,7 +4,7 @@
 
 Home Assistant integration that counts office days per month from a work calendar and checks them against an office-presence quota. A sidebar panel shows the whole year; sensors expose the current month.
 
-> The panel UI is in German. The setup dialog is available in English and German.
+> Panel and setup dialog are available in English and German. The panel follows the language of your user profile (German for `de`, English otherwise); the sidebar title follows the server language.
 
 ![Panel Bürotage: year overview](https://raw.githubusercontent.com/darkson95/ha-buerotage/main/assets/screenshots/panel.png)
 
@@ -47,22 +47,29 @@ Setup and options dialog share the same fields.
 | Work calendar | – | `calendar.*` entity |
 | Country, subdivision | country from HA config, subdivision empty | public holidays via [`holidays`](https://pypi.org/project/holidays/) (e.g. `DE` / `HE`); empty subdivision = nationwide holidays only |
 | Default office quota | 60 % | target for every month without an exception |
-| Tolerance | 0.5 days/week | office days per 5-day week below target that still count as *toleriert* (0.5 = 10 percentage points) |
+| Working weekdays | Mon–Fri | your fixed work week (multiple choice); minimum, *Ø days/week* and tolerance refer to it |
+| Tolerance | 0.5 days/week | office days per work week below target that still count as *toleriert* (5-day week: 0.5 = 10 percentage points) |
 | Office prefixes | `Büro` | |
 | Business trip prefixes | `Dienstreise` | |
 | Vacation / sick titles (full, half) | see table above | exact titles |
+| Company days off, full / half | empty | `MM-DD` (every year) or `YYYY-MM-DD`, e.g. `12-24` |
 
 Quota **exceptions** (month range from–to, inclusive, with its own quota) are edited in the panel and stored in the HA store `buerotage.quoten`. Overlapping ranges are rejected.
 
 ## Calculation
 
 ```
-Working days      = Mon–Fri without public holidays
+Working days      = working weekdays without public holidays and company days off (half day off = 0.5)
 Workdays          = Working days − vacation − sick
 Office days       = office + business trip (working days only)
 Minimum           = Workdays × target quota
 Status            = erfuellt (≥ minimum) | toleriert (≥ minimum − tolerance) | unterschritten
+Done / planned    = office days up to and including today / after today
+Missing           = minimum − office days, rounded up to whole days
+Free working days = working days from tomorrow without full absence and without office or business trip event
 ```
+
+On a company half day off, a full absence (or two half ones) counts 0.5; an office event there still counts as a full office day.
 
 Values are compared rounded to one decimal, like the display. Working days are computed by the integration because the `workday` calendar only covers the current and next year.
 
@@ -70,14 +77,15 @@ Values are compared rounded to one decimal, like the display. Working days are c
 
 | Item | Content |
 |---|---|
-| Panel *Bürotage* | year table with previous/next year, switch overview/details, one card per month on narrow screens, collapsible exception editor (saving requires admin) |
-| `sensor.burotage_*` | current month: workdays, absence days, office days, minimum office days, quota target/actual, status (`erfuellt` / `toleriert` / `unterschritten`) |
+| Panel *Office days* / *Bürotage* | year table with previous/next year, switch overview/details, planning hint for the current month, one card per month on narrow screens, collapsible exception editor (saving requires admin) |
+| `sensor.burotage_*` | current month: workdays, absence days, office days, minimum office days, quota target/actual, office days done/planned, missing office days, free working days, status (`erfuellt` / `toleriert` / `unterschritten`) |
 | `button.burotage_neu_berechnen` | recalculate now |
+| Diagnostics | options, exceptions and last calculation (monthly values, no calendar titles) |
 | WebSocket | `buerotage/year`, `buerotage/ausnahmen/set`, `buerotage/refresh` (used by the panel) |
 
 <img src="https://raw.githubusercontent.com/darkson95/ha-buerotage/main/assets/screenshots/entities.png" alt="Device page with sensors and button" width="360">
 
-The current year is recalculated hourly, other years when opened in the panel. Calendar changes therefore show up within an hour or after *Neu berechnen*.
+The current year is recalculated hourly, other years when opened in the panel. Calendar changes therefore show up within an hour or after *Recalculate*.
 
 ## Development
 
@@ -87,17 +95,19 @@ custom_components/buerotage/   integration (calc.py holds all logic, no HA impor
   brand/                       icon and logo (PNG), loaded by HA 2026.3+
 assets/                        SVG sources of icon and logo
 tests/                         unit tests for calc.py
+tests_ha/                      HA tests (setup, options flow, unload, diagnostics)
 ```
 
 ```sh
 python3 -m unittest discover tests
 node --check custom_components/buerotage/www/buerotage-panel.js
+pip install pytest-homeassistant-custom-component holidays && python -m pytest   # needs Python 3.14
 ```
 
 - For local development, symlink `custom_components/buerotage` from this repo into `config/custom_components/` (a relative link inside the config directory works in containers).
 - Python **and** panel JS changes need a Home Assistant restart: the module URL carries `?v=<mtime at startup>`, a browser reload is not enough.
-- Release: bump `version` in `manifest.json`, then create a GitHub **release** (not just a tag) `vX.Y.Z`. The Marketplace uses the latest release.
-- CI (`.github/workflows/validate.yml`) runs the HACS action, hassfest and the tests.
+- Release: bump `version` in `manifest.json`, commit, push the tag `vX.Y.Z`. CI creates the GitHub release once all checks pass and the tag matches the manifest version. The Marketplace uses the latest release.
+- CI (`.github/workflows/validate.yml`) runs the HACS action, hassfest, the unit tests and the HA tests.
 - Brand PNGs from `assets/*.svg`, e.g. with `rsvg-convert` + ImageMagick + Roboto: `icon.png` 256², `icon@2x.png` 512², `logo.png` / `dark_logo.png` 128 px high, `@2x` 256 px; dark logo with white text.
 
 ## About this project

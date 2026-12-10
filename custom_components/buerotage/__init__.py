@@ -70,7 +70,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         hass,
         frontend_url_path="buerotage",
         webcomponent_name="buerotage-panel",
-        sidebar_title="Bürotage",
+        # Sidebar-Titel gilt für alle Benutzer, deshalb nach Server-Sprache; das Panel selbst folgt dem Profil
+        sidebar_title="Bürotage" if hass.config.language.startswith("de") else "Office days",
         sidebar_icon="mdi:office-building",
         module_url=f"{STATIC_URL}/buerotage-panel.js?v={version}",
     )
@@ -167,7 +168,7 @@ def _laufzeit(hass: HomeAssistant) -> tuple[ConfigEntry, Laufzeit] | None:
 async def ws_jahr(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Monatswerte eines Jahres, Standard-Quote und Ausnahmen liefern."""
     if not (lz := _laufzeit(hass)):
-        connection.send_error(msg["id"], "not_loaded", "Bürotage ist nicht eingerichtet")
+        connection.send_error(msg["id"], "not_loaded", "Office days is not set up")
         return
     entry, laufzeit = lz
     daten = laufzeit.coordinator.data
@@ -193,15 +194,15 @@ async def ws_jahr(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
 async def ws_quoten_setzen(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Alle Ausnahmen ersetzen (das Panel schickt immer die vollständige Liste)."""
     if not (lz := _laufzeit(hass)):
-        connection.send_error(msg["id"], "not_loaded", "Bürotage ist nicht eingerichtet")
+        connection.send_error(msg["id"], "not_loaded", "Office days is not set up")
         return
     _, laufzeit = lz
     ausnahmen = msg["ausnahmen"]
     if any(a["von"] > a["bis"] for a in ausnahmen):
-        connection.send_error(msg["id"], "invalid_format", "„von“ liegt nach „bis“")
+        connection.send_error(msg["id"], "from_after_to", "From is after to")
         return
     if calc.ueberschneiden(ausnahmen):
-        connection.send_error(msg["id"], "invalid_format", "Zwei Ausnahmen überschneiden sich")
+        connection.send_error(msg["id"], "overlap", "Two exceptions overlap")
         return
     laufzeit.ausnahmen[:] = sorted(ausnahmen, key=lambda a: a["von"])
     await laufzeit.store.async_save(laufzeit.ausnahmen)
@@ -214,7 +215,7 @@ async def ws_quoten_setzen(hass: HomeAssistant, connection: websocket_api.Active
 async def ws_neu_berechnen(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Laufendes Jahr sofort neu berechnen (wie der Button „Neu berechnen“)."""
     if not (lz := _laufzeit(hass)):
-        connection.send_error(msg["id"], "not_loaded", "Bürotage ist nicht eingerichtet")
+        connection.send_error(msg["id"], "not_loaded", "Office days is not set up")
         return
     await lz[1].coordinator.async_refresh()
     connection.send_result(msg["id"], {})

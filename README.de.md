@@ -4,6 +4,8 @@ Deutsch · [English](README.md)
 
 Home-Assistant-Integration, die aus einem Arbeitskalender die Bürotage je Monat zählt und gegen eine Soll-Quote (Präsenzpflicht) prüft. Ein Panel in der Seitenleiste zeigt das ganze Jahr, Sensoren liefern den laufenden Monat.
 
+> Panel und Einrichtungsdialog gibt es auf Deutsch und Englisch. Das Panel folgt der Sprache im Benutzerprofil (Deutsch bei `de`, sonst Englisch), der Titel in der Seitenleiste der Server-Sprache.
+
 ![Panel Bürotage: Jahresübersicht](https://raw.githubusercontent.com/darkson95/ha-buerotage/main/assets/screenshots/panel.png)
 
 ## Installation
@@ -45,22 +47,29 @@ Einrichtungs- und Options-Dialog haben dieselben Felder.
 | Arbeitskalender | – | `calendar.*`-Entität |
 | Land, Bundesland | Land aus der HA-Konfiguration, Bundesland leer | Feiertage über [`holidays`](https://pypi.org/project/holidays/) (z. B. `DE` / `HE`); leeres Bundesland = nur bundesweite Feiertage |
 | Standard-Büro-Quote | 60 % | Soll für jeden Monat ohne Ausnahme |
-| Toleranz | 0,5 Tage/Woche | Bürotage pro 5-Tage-Woche unter Soll, die noch als „toleriert“ gelten (0,5 = 10 Prozentpunkte) |
+| Arbeitswochentage | Mo–Fr | feste Arbeitswoche (Mehrfachauswahl); Mindest-Bürotage, „Ø Tage/Woche“ und Toleranz beziehen sich darauf |
+| Toleranz | 0,5 Tage/Woche | Bürotage pro Arbeitswoche unter Soll, die noch als „toleriert“ gelten (5-Tage-Woche: 0,5 = 10 Prozentpunkte) |
 | Präfixe für Bürotage | `Büro` | |
 | Präfixe für Dienstreisen | `Dienstreise` | |
 | Urlaub/Krank ganz und halb | siehe Tabelle oben | exakte Titel |
+| Freie Tage der Firma, ganz / halb | leer | `MM-TT` (jedes Jahr) oder `JJJJ-MM-TT`, z. B. `12-24` |
 
 **Ausnahmen** von der Standard-Quote (Zeitraum von–bis einschließlich, eigene Quote) pflegt man im Panel. Sie liegen im HA-Store `buerotage.quoten`; überlappende Zeiträume werden abgelehnt.
 
 ## Rechnung
 
 ```
-Werktage          = Mo–Fr ohne Feiertage
+Werktage          = Arbeitswochentage ohne Feiertage und freie Tage der Firma (halb frei = 0,5)
 Arbeitstage       = Werktage − Urlaub − Krank
 Bürotage          = Büro + Dienstreise (nur an Werktagen)
 Mindest-Bürotage  = Arbeitstage × Soll-Quote
 Status            = erfüllt (≥ Mindest) | toleriert (≥ Mindest − Toleranz) | unterschritten
+Geleistet/geplant = Bürotage bis einschließlich heute / danach
+Fehlend           = Mindest − Bürotage, aufgerundet auf ganze Tage
+Freie Werktage    = Werktage ab morgen ohne ganze Abwesenheit und ohne Büro- oder Dienstreisetermin
 ```
+
+An einem halb freien Tag zählt eine ganze Abwesenheit (oder zwei halbe) 0,5, ein Büro-Termin dort trotzdem als ganzer Bürotag.
 
 Verglichen wird auf eine Nachkommastelle wie in der Anzeige. Die Werktage rechnet die Integration selbst, weil der Kalender der `workday`-Integration nur das laufende und das nächste Jahr liefert.
 
@@ -68,9 +77,10 @@ Verglichen wird auf eine Nachkommastelle wie in der Anzeige. Die Werktage rechne
 
 | Was | Inhalt |
 |---|---|
-| Panel „Bürotage“ | Jahrestabelle mit Vor-/Folgejahr, Umschalter Übersicht/Details, auf schmalen Bildschirmen Karten je Monat, aufklappbarer Ausnahmen-Editor (Speichern nur für Admins) |
-| `sensor.burotage_*` | laufender Monat: Arbeitstage, Abwesenheitstage, Bürotage Ist, Mindest-Bürotage, Büro-Quote Soll/Ist, Status (`erfuellt`/`toleriert`/`unterschritten`) |
+| Panel „Bürotage“ / „Office days“ | Jahrestabelle mit Vor-/Folgejahr, Umschalter Übersicht/Details, Planungshinweis für den laufenden Monat, auf schmalen Bildschirmen Karten je Monat, aufklappbarer Ausnahmen-Editor (Speichern nur für Admins) |
+| `sensor.burotage_*` | laufender Monat: Arbeitstage, Abwesenheitstage, Bürotage Ist, Mindest-Bürotage, Büro-Quote Soll/Ist, Bürotage geleistet/geplant, fehlende Bürotage, freie Werktage, Status (`erfuellt`/`toleriert`/`unterschritten`) |
 | `button.burotage_neu_berechnen` | sofort neu berechnen |
+| Diagnose | Optionen, Ausnahmen und letzter Rechenstand (Monatswerte, keine Kalendertitel) |
 | WebSocket | `buerotage/year`, `buerotage/ausnahmen/set`, `buerotage/refresh` (vom Panel genutzt) |
 
 <img src="https://raw.githubusercontent.com/darkson95/ha-buerotage/main/assets/screenshots/entities.png" alt="Geräteseite mit Sensoren und Button" width="360">

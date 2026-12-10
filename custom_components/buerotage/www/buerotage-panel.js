@@ -1,29 +1,60 @@
 // Panel Bürotage: Jahrestabelle und Ausnahmen von der Standard-Quote. Plain Web Component, kein Build-Schritt.
 
-const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
-const STATUS = {
-  ok: { klasse: "ok", text: "erfüllt" },
-  tol: { klasse: "tol", text: "toleriert" },
-  unter: { klasse: "unter", text: "unterschritten" },
+// Texte nach Profil-Sprache: de, sonst en. Monatsnamen, Zahlen und Datum über Intl.
+const TEXTE = {
+  de: {
+    titel: "Bürotage", status: { ok: "erfüllt", tol: "toleriert", unter: "unterschritten" }, laeuft: "läuft", monat: "Monat", jahr: "Jahr",
+    // kurz: Kopf auf schmalen Bildschirmen
+    spalten: {
+      werktage: ["Werktage"], urlaub: ["Urlaub"], krank: ["Krank"], arbeitstage: ["Arbeitstage", "Arb."], buero: ["Büro"],
+      dienstreise: ["Dienstreise", "", "Präfixe für Dienstreisen, zählen als Bürotag"], buerotage: ["Bürotage", "Büro", "Büro + Dienstreise"],
+      mindest: ["Mindest", "Min."], differenz: ["Differenz", "Diff."], soll: ["Soll"], ist: ["Ist"],
+      woche: ["Ø Tage/Woche", "Ø/Wo", "Bürotage pro Arbeitswoche im Schnitt des Monats"],
+    },
+    planung: (monat, g, p) => `${monat}: ${g} Bürotage geleistet, ${p} geplant.`,
+    fehlend: (f, frei) => `Noch <b>${f}</b> Bürotage nötig, ${frei} freie Werktage übrig`,
+    unerreichbar: " – nicht mehr erreichbar", erreicht: "Mindest-Bürotage erreicht.",
+    vorjahr: "Vorjahr", folgejahr: "Folgejahr", uebersicht: "Übersicht", details: "Details", berechnet: "Berechnet",
+    rechnet: "Rechnet …", neu: "↻ Neu berechnen", toleranz: (t) => `bis ${t} Tage pro Woche unter Soll`, laedt: "Lädt …",
+    von: "von", bis: "bis", entfernen: "Entfernen", standardLeer: "der Standard", ausnahmen: "Ausnahmen von der Soll-Quote",
+    ausnahmenHinweis: (st) => `Jeder Monat ohne Ausnahme hat ${st} (Standard, änderbar im Options-Dialog der Integration). Eine Ausnahme gilt von bis einschließlich bis.`,
+    hinzufuegen: "+ Ausnahme hinzufügen", speichern: "Speichern",
+    fehler: { not_loaded: "Bürotage ist nicht eingerichtet", from_after_to: "„von“ liegt nach „bis“", overlap: "Zwei Ausnahmen überschneiden sich" },
+  },
+  en: {
+    titel: "Office days", status: { ok: "met", tol: "tolerated", unter: "below target" }, laeuft: "now", monat: "Month", jahr: "Year",
+    spalten: {
+      werktage: ["Working days", "Work."], urlaub: ["Vacation"], krank: ["Sick"], arbeitstage: ["Workdays", "Wd."], buero: ["Office"],
+      dienstreise: ["Business trip", "", "Business trip prefixes, count as office day"], buerotage: ["Office days", "Off.", "Office + business trip"],
+      mindest: ["Minimum", "Min."], differenz: ["Difference", "Diff."], soll: ["Target"], ist: ["Actual", "Act."],
+      woche: ["Ø days/week", "Ø/wk", "Office days per work week, monthly average"],
+    },
+    planung: (monat, g, p) => `${monat}: ${g} office days done, ${p} planned.`,
+    fehlend: (f, frei) => `<b>${f}</b> more office days needed, ${frei} free working days left`,
+    unerreichbar: " – no longer reachable", erreicht: "Minimum office days reached.",
+    vorjahr: "Previous year", folgejahr: "Next year", uebersicht: "Overview", details: "Details", berechnet: "Calculated",
+    rechnet: "Calculating …", neu: "↻ Recalculate", toleranz: (t) => `up to ${t} days per week below target`, laedt: "Loading …",
+    von: "from", bis: "to", entfernen: "Remove", standardLeer: "the default", ausnahmen: "Exceptions to the target quota",
+    ausnahmenHinweis: (st) => `Every month without an exception uses ${st} (default, set in the integration's options). An exception applies from–to, inclusive.`,
+    hinzufuegen: "+ Add exception", speichern: "Save",
+    fehler: { not_loaded: "Office days is not set up", from_after_to: "“From” is after “to”", overlap: "Two exceptions overlap" },
+  },
 };
-// kern: auch in der Übersicht; kurz: Kopf auf schmalen Bildschirmen
+// Ein Panel je Seite: Sprache modulweit, gesetzt im hass-Setter
+let sprache = "de";
+let T = TEXTE.de;
+const STATUS = { ok: { klasse: "ok" }, tol: { klasse: "tol" }, unter: { klasse: "unter" } };
+// kern: auch in der Übersicht
 const SPALTEN = [
-  { k: "werktage", text: "Werktage" },
-  { k: "urlaub", text: "Urlaub" },
-  { k: "krank", text: "Krank" },
-  { k: "arbeitstage", text: "Arbeitstage", kurz: "Arb.", kern: true },
-  { k: "buero", text: "Büro" },
-  { k: "dienstreise", text: "Dienstreise", titel: "Präfixe für Dienstreisen, zählen als Bürotag" },
-  { k: "buerotage", text: "Bürotage", kurz: "Büro", kern: true, titel: "Büro + Dienstreise" },
-  { k: "mindest", text: "Mindest", kurz: "Min.", kern: true },
-  { k: "differenz", text: "Differenz", kurz: "Diff.", kern: true },
-  { k: "soll", text: "Soll" },
-  { k: "ist", text: "Ist", kern: true },
-  { k: "woche", text: "Ø Tage/Woche", kurz: "Ø/Wo", titel: "Bürotage pro Arbeitswoche im Schnitt des Monats" },
+  { k: "werktage" }, { k: "urlaub" }, { k: "krank" }, { k: "arbeitstage", kern: true }, { k: "buero" }, { k: "dienstreise" },
+  { k: "buerotage", kern: true }, { k: "mindest", kern: true }, { k: "differenz", kern: true }, { k: "soll" }, { k: "ist", kern: true }, { k: "woche" },
 ];
-const zahl = (v, st = 1) => (v === null || v === undefined ? "–" : Number(v).toLocaleString("de-DE", { maximumFractionDigits: st }));
+const spalte = (k) => { const [text, kurz, titel] = T.spalten[k]; return { text, kurz: kurz || text, titel }; };
+const monat = (i) => new Intl.DateTimeFormat(sprache, { month: "long" }).format(new Date(2000, i, 1));
+const zahl = (v, st = 1) => (v === null || v === undefined ? "–" : Number(v).toLocaleString(sprache, { maximumFractionDigits: st }));
 // Bürotage pro Arbeitswoche im Schnitt: Quote × Arbeitstage pro Woche
 const proWoche = (buero, arbeit, woche) => (arbeit > 0 ? zahl((buero / arbeit) * woche) : "–");
+const fehlertext = (e) => T.fehler[e.code] || e.message || String(e);
 const vz = (v) => (v > 0 ? "+" : "") + zahl(v);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 // Auf 0,1 runden, damit 8,4 − 8,4 nicht an Gleitkomma-Resten scheitert.
@@ -51,9 +82,19 @@ class BuerotagePanel extends HTMLElement {
     const erstes = !this._hass;
     this._hass = hass;
     if (this._menu) this._menu.hass = hass;
+    const neu = (hass.locale && hass.locale.language) || hass.language || "en";
+    const wechsel = neu !== sprache;
+    if (erstes || wechsel) {
+      sprache = neu;
+      T = neu.startsWith("de") ? TEXTE.de : TEXTE.en;
+    }
     if (erstes) {
       this._rahmen();
       this._laden();
+    } else if (wechsel) {
+      // Profil-Sprache geändert: ohne Neuladen neu zeichnen
+      this._rahmen();
+      this._zeichnen();
     }
   }
 
@@ -146,7 +187,7 @@ class BuerotagePanel extends HTMLElement {
           .ausnahme { padding: 10px; }
         }
       </style>
-      <div class="kopf"><ha-menu-button></ha-menu-button><span class="titel">Bürotage</span></div>
+      <div class="kopf"><ha-menu-button></ha-menu-button><span class="titel">${T.titel}</span></div>
       <main id="inhalt"></main>`;
     this._menu = this.shadowRoot.querySelector("ha-menu-button");
     this._menu.hass = this._hass;
@@ -160,7 +201,7 @@ class BuerotagePanel extends HTMLElement {
       this._ausnahmen = this._daten.ausnahmen.map((a) => ({ ...a }));
     } catch (e) {
       this._daten = null;
-      this._fehler = e.message || String(e);
+      this._fehler = fehlertext(e);
     }
     this._zeichnen();
   }
@@ -171,7 +212,7 @@ class BuerotagePanel extends HTMLElement {
       await this._hass.callWS({ type: "buerotage/ausnahmen/set", ausnahmen: this._ausnahmen.filter((a) => a.von && a.bis) });
       await this._laden();
     } catch (e) {
-      this._fehler = e.message || String(e);
+      this._fehler = fehlertext(e);
       this._zeichnen();
     }
   }
@@ -183,7 +224,7 @@ class BuerotagePanel extends HTMLElement {
     try {
       await this._hass.callWS({ type: "buerotage/refresh" });
     } catch (e) {
-      fehler = e.message || String(e);
+      fehler = fehlertext(e);
     }
     this._rechnet = false;
     await this._laden();
@@ -210,7 +251,7 @@ class BuerotagePanel extends HTMLElement {
       const diff = m.mindest_buerotage === null ? null : m.buerotage - m.mindest_buerotage;
       const aktuell = d.jahr === jetzt.getFullYear() && i === jetzt.getMonth();
       return {
-        name: `<span class="lang">${MONATE[i]}</span><span class="kurz">${MONATE[i].slice(0, 3)}</span>${aktuell ? `<span class="jetzt">läuft</span>` : ""}`,
+        name: `<span class="lang">${monat(i)}</span><span class="kurz">${monat(i).slice(0, 3)}</span>${aktuell ? `<span class="jetzt">${T.laeuft}</span>` : ""}`,
         st,
         w: {
           werktage: zahl(m.werktage), urlaub: zahl(m.urlaub), krank: zahl(m.krank), arbeitstage: zahl(m.arbeitstage),
@@ -223,7 +264,7 @@ class BuerotagePanel extends HTMLElement {
     const quoteJahr = summe.arbeitstage > 0 ? (summe.buerotage / summe.arbeitstage) * 100 : 0;
     const stJahr = summe.mindestOk ? status(summe.buerotage, summe.mindest, summe.toleriert) : null;
     zeilen.push({
-      name: "Jahr", st: null, summe: true,
+      name: T.jahr, st: null, summe: true,
       w: {
         werktage: zahl(summe.werktage), urlaub: zahl(summe.urlaub), krank: zahl(summe.krank), arbeitstage: zahl(summe.arbeitstage),
         buero: zahl(summe.buero), dienstreise: zahl(summe.dienstreise), buerotage: zahl(summe.buerotage),
@@ -236,11 +277,11 @@ class BuerotagePanel extends HTMLElement {
 
   _tabelle(zeilen) {
     const spalten = SPALTEN.filter((s) => this._details || s.kern);
-    const kopf = spalten.map((s) => `<th${s.titel ? ` title="${s.titel}"` : ""}><span class="lang">${s.text}</span><span class="kurz">${s.kurz || s.text}</span></th>`).join("");
-    const reihen = zeilen.map((z) => `<tr class="${z.summe ? "summe" : z.st ? z.st.klasse : ""}" title="${z.st ? z.st.text : ""}">
+    const kopf = spalten.map((s) => { const t = spalte(s.k); return `<th${t.titel ? ` title="${t.titel}"` : ""}><span class="lang">${t.text}</span><span class="kurz">${t.kurz}</span></th>`; }).join("");
+    const reihen = zeilen.map((z) => `<tr class="${z.summe ? "summe" : z.st ? z.st.klasse : ""}" title="${z.st ? T.status[z.st.klasse] : ""}">
         <td>${z.name}</td>${spalten.map((s) => `<td${s.k === "buerotage" ? ' class="fett"' : ""}>${z.w[s.k]}</td>`).join("")}</tr>`);
     return `<div class="rahmen${this._details ? " details" : ""}"><table>
-      <thead><tr><th>Monat</th>${kopf}</tr></thead>
+      <thead><tr><th>${T.monat}</th>${kopf}</tr></thead>
       <tbody>${reihen.join("")}</tbody></table></div>`;
   }
 
@@ -248,7 +289,7 @@ class BuerotagePanel extends HTMLElement {
   _karten(zeilen) {
     return `<div class="karten">${zeilen.map((z) => `<div class="karte ${z.summe ? "summe" : z.st ? z.st.klasse : ""}">
         <div class="karte-kopf"><span>${z.name}</span>${z.w.differenz}</div>
-        <dl>${SPALTEN.filter((s) => s.k !== "differenz" && z.w[s.k] !== "").map((s) => `<div><dt>${s.text}</dt><dd>${z.w[s.k]}</dd></div>`).join("")}</dl>
+        <dl>${SPALTEN.filter((s) => s.k !== "differenz" && z.w[s.k] !== "").map((s) => `<div><dt>${spalte(s.k).text}</dt><dd>${z.w[s.k]}</dd></div>`).join("")}</dl>
       </div>`).join("")}</div>`;
   }
 
@@ -258,9 +299,9 @@ class BuerotagePanel extends HTMLElement {
     const m = this._daten.jahr === jetzt.getFullYear() && this._daten.monate[jetzt.getMonth()];
     if (!m) return "";
     const rest = m.fehlend > 0
-      ? `Noch <b>${m.fehlend}</b> Bürotage nötig, ${m.frei} freie Werktage übrig${m.fehlend > m.frei ? " – nicht mehr erreichbar" : ""}.`
-      : "Mindest-Bürotage erreicht.";
-    return `<p class="hinweis planung">${MONATE[jetzt.getMonth()]}: ${m.geleistet} Bürotage geleistet, ${m.geplant} geplant. ${rest}</p>`;
+      ? `${T.fehlend(zahl(m.fehlend), zahl(m.frei))}${m.fehlend > m.frei ? T.unerreichbar : ""}.`
+      : T.erreicht;
+    return `<p class="hinweis planung">${T.planung(monat(jetzt.getMonth()), zahl(m.geleistet), zahl(m.geplant))} ${rest}</p>`;
   }
 
   _inhalt() {
@@ -271,19 +312,19 @@ class BuerotagePanel extends HTMLElement {
   _ausnahmenEditor() {
     const zeilen = this._ausnahmen
       .map((a, i) => `<div class="ausnahme">
-        <label>von</label><input type="month" data-i="${i}" data-f="von" value="${esc(a.von)}">
-        <label>bis</label><input type="month" data-i="${i}" data-f="bis" value="${esc(a.bis)}">
+        <label>${T.von}</label><input type="month" data-i="${i}" data-f="von" value="${esc(a.von)}">
+        <label>${T.bis}</label><input type="month" data-i="${i}" data-f="bis" value="${esc(a.bis)}">
         <input type="number" min="0" max="100" step="1" data-i="${i}" data-f="quote" value="${esc(a.quote)}"> <label>%</label>
-        <button class="weg" data-weg="${i}" title="Entfernen">✕</button></div>`)
+        <button class="weg" data-weg="${i}" title="${T.entfernen}">✕</button></div>`)
       .join("");
-    const standard = this._daten ? `${zahl(this._daten.standard)} %` : "der Standard";
+    const standard = this._daten ? `${zahl(this._daten.standard)} %` : T.standardLeer;
     // Gespeicherte Anzahl im Titel, nicht die ungespeicherten Zeilen im Editor
     const anzahl = this._daten ? this._daten.ausnahmen.length : this._ausnahmen.length;
     return `<details id="ausnahmen" ${this._ausnahmenOffen ? "open" : ""}>
-      <summary><h2>Ausnahmen von der Soll-Quote <span class="anzahl">${anzahl}</span></h2></summary>
-      <p class="hinweis">Jeder Monat ohne Ausnahme hat ${standard} (Standard, änderbar im Options-Dialog der Integration). Eine Ausnahme gilt von bis einschließlich bis.</p>
+      <summary><h2>${T.ausnahmen} <span class="anzahl">${anzahl}</span></h2></summary>
+      <p class="hinweis">${T.ausnahmenHinweis(standard)}</p>
       ${zeilen}
-      <div class="aktionen"><button id="neu">+ Ausnahme hinzufügen</button><button class="primaer" id="speichern">Speichern</button></div>
+      <div class="aktionen"><button id="neu">${T.hinzufuegen}</button><button class="primaer" id="speichern">${T.speichern}</button></div>
     </details>`;
   }
 
@@ -292,20 +333,20 @@ class BuerotagePanel extends HTMLElement {
     inhalt.innerHTML = `
       <ha-card>
         <div class="leiste">
-          <div class="jahr"><button class="rund" id="zurueck" title="Vorjahr">‹</button><span>${this._jahr}</span><button class="rund" id="vor" title="Folgejahr">›</button></div>
-          <div class="ansicht"><button id="uebersicht" class="${this._details ? "" : "an"}">Übersicht</button><button id="details" class="${this._details ? "an" : ""}">Details</button></div>
+          <div class="jahr"><button class="rund" id="zurueck" title="${T.vorjahr}">‹</button><span>${this._jahr}</span><button class="rund" id="vor" title="${T.folgejahr}">›</button></div>
+          <div class="ansicht"><button id="uebersicht" class="${this._details ? "" : "an"}">${T.uebersicht}</button><button id="details" class="${this._details ? "an" : ""}">${T.details}</button></div>
           <div class="stand">
-            ${this._daten ? `<span>Berechnet ${new Date(this._daten.berechnet).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })}</span>` : ""}
-            <button id="rechnen" ${this._rechnet ? "disabled" : ""}>${this._rechnet ? "Rechnet …" : "↻ Neu berechnen"}</button>
+            ${this._daten ? `<span>${T.berechnet} ${new Date(this._daten.berechnet).toLocaleString(sprache, { dateStyle: "medium", timeStyle: "short" })}</span>` : ""}
+            <button id="rechnen" ${this._rechnet ? "disabled" : ""}>${this._rechnet ? T.rechnet : T.neu}</button>
           </div>
           <div class="legende">
-            <span><i class="punkt ok"></i>erfüllt</span>
-            <span><i class="punkt tol"></i>toleriert${this._daten ? ` (bis ${zahl(this._daten.toleranz)} Tage pro Woche unter Soll)` : ""}</span>
-            <span><i class="punkt unter"></i>unterschritten</span>
+            <span><i class="punkt ok"></i>${T.status.ok}</span>
+            <span><i class="punkt tol"></i>${T.status.tol}${this._daten ? ` (${T.toleranz(zahl(this._daten.toleranz))})` : ""}</span>
+            <span><i class="punkt unter"></i>${T.status.unter}</span>
           </div>
         </div>
         ${this._fehler ? `<div class="fehler">${esc(this._fehler)}</div>` : ""}
-        ${this._daten ? this._inhalt() : this._fehler ? "" : "Lädt …"}
+        ${this._daten ? this._inhalt() : this._fehler ? "" : T.laedt}
       </ha-card>
       <ha-card>${this._ausnahmenEditor()}</ha-card>`;
     inhalt.querySelector("#zurueck").onclick = () => { this._jahr--; this._laden(); };
