@@ -46,8 +46,8 @@ let T = TEXTE.de;
 const STATUS = { ok: { klasse: "ok" }, tol: { klasse: "tol" }, unter: { klasse: "unter" } };
 // kern: auch in der Übersicht
 const SPALTEN = [
-  { k: "werktage" }, { k: "urlaub" }, { k: "krank" }, { k: "arbeitstage", kern: true }, { k: "buero" }, { k: "dienstreise" },
-  { k: "buerotage", kern: true }, { k: "mindest", kern: true }, { k: "differenz", kern: true }, { k: "soll" }, { k: "ist", kern: true }, { k: "woche" },
+  { k: "werktage" }, { k: "urlaub" }, { k: "krank" }, { k: "arbeitstage" }, { k: "buero" }, { k: "dienstreise" },
+  { k: "buerotage", kern: true }, { k: "mindest", kern: true }, { k: "differenz", kern: true }, { k: "soll" }, { k: "ist", kern: true }, { k: "woche", kern: true },
 ];
 const spalte = (k) => { const [text, kurz, titel] = T.spalten[k]; return { text, kurz: kurz || text, titel }; };
 const monat = (i) => new Intl.DateTimeFormat(sprache, { month: "long" }).format(new Date(2000, i, 1));
